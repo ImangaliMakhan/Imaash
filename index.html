@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Жұптық Жұмыс — Квадрат Теңдеулер</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #0f0f1a;
+  --paper: #faf8f3;
+  --cream: #f2ede2;
+  --gold: #c9973a;
+  --gold-light: #f0d898;
+  --gold-pale: #fdf6e3;
+  --navy: #1a2e5a;
+  --navy-mid: #2a4580;
+  --blue: #2d5be3;
+  --blue-pale: #e8eeff;
+  --green: #1a6b3c;
+  --green-pale: #e6f5ec;
+  --red: #c0392b;
+  --red-pale: #fdecea;
+  --purple: #6c35b5;
+  --teal: #0d7a6e;
+  --border: #d8d0bc;
+  --shadow: rgba(15,15,26,0.12);
+  --r: 12px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'IBM Plex Sans', sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+/* ── SPLASH SCREEN ── */
+#splash {
+  position: fixed; inset: 0; z-index: 9999;
+  background: var(--navy);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 24px;
+  transition: opacity .6s ease, visibility .6s ease;
+}
+#splash.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+.splash-title {
+  font-family: 'Playfair Display', serif;
+  color: var(--gold-light);
+  font-size: clamp(1.8rem, 5vw, 3rem);
+  text-align: center; line-height: 1.25;
+}
+.splash-sub { color: rgba(255,255,255,.55); font-size: .95rem; text-align: center; }
+.splash-pairs {
+  display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin-top: 8px;
+}
+.pair-slot {
+  background: rgba(255,255,255,.08);
+  border: 1.5px solid rgba(201,151,58,.4);
+  border-radius: 10px;
+  padding: 12px 20px;
+  display: flex; flex-direction: column; gap: 6px; min-width: 180px;
+}
+.pair-label { color: var(--gold-light); font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+.pair-input {
+  background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2);
+  border-radius: 7px; padding: 8px 12px;
+  color: white; font-family: 'IBM Plex Sans', sans-serif; font-size: .95rem;
+  outline: none; width: 100%;
+}
+.pair-input:focus { border-color: var(--gold); }
+.pair-input::placeholder { color: rgba(255,255,255,.3); }
+.btn-start {
+  margin-top: 8px;
+  background: linear-gradient(135deg, var(--gold), #e8b84b);
+  color: var(--navy); border: none; border-radius: 10px;
+  padding: 14px 48px; font-size: 1rem; font-weight: 700;
+  font-family: 'IBM Plex Sans', sans-serif;
+  cursor: pointer; transition: transform .15s, box-shadow .15s;
+  box-shadow: 0 4px 20px rgba(201,151,58,.4);
+}
+.btn-start:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(201,151,58,.5); }
+
+/* ── HEADER ── */
+.header {
+  background: var(--navy);
+  padding: 16px 28px;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap;
+  box-shadow: 0 3px 20px rgba(0,0,0,.25);
+  position: sticky; top: 0; z-index: 100;
+}
+.header-left { display: flex; align-items: center; gap: 14px; }
+.header-logo {
+  width: 42px; height: 42px;
+  background: linear-gradient(135deg,var(--gold),#e8b84b);
+  border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem; flex-shrink: 0;
+}
+.header-title { font-family: 'Playfair Display', serif; color: white; font-size: 1.15rem; line-height: 1.2; }
+.header-subtitle { color: rgba(255,255,255,.45); font-size: .75rem; }
+.pair-badge {
+  background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2);
+  border-radius: 8px; padding: 6px 14px;
+  color: var(--gold-light); font-size: .82rem; font-weight: 500;
+}
+#timer-display {
+  background: rgba(201,151,58,.15); border: 1.5px solid var(--gold);
+  border-radius: 10px; padding: 8px 18px;
+  font-family: 'IBM Plex Mono', monospace;
+  color: var(--gold-light); font-size: 1.1rem; font-weight: 600;
+  letter-spacing: 2px; cursor: pointer;
+  transition: background .2s;
+}
+#timer-display:hover { background: rgba(201,151,58,.25); }
+#score-badge {
+  background: linear-gradient(135deg, var(--green), #27ae60);
+  border-radius: 10px; padding: 8px 16px;
+  color: white; font-weight: 700; font-size: .88rem;
+}
+
+/* ── NAV TABS ── */
+.nav {
+  background: var(--cream);
+  border-bottom: 2px solid var(--border);
+  display: flex; overflow-x: auto; gap: 0;
+  padding: 0 16px;
+}
+.nav::-webkit-scrollbar { height: 3px; }
+.nav::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 2px; }
+.tab-btn {
+  padding: 14px 20px; border: none; background: none;
+  font-family: 'IBM Plex Sans', sans-serif; font-size: .82rem; font-weight: 600;
+  color: #888; cursor: pointer; white-space: nowrap;
+  border-bottom: 3px solid transparent; margin-bottom: -2px;
+  transition: all .2s; display: flex; align-items: center; gap: 6px;
+}
+.tab-btn:hover { color: var(--navy); background: rgba(26,46,90,.05); }
+.tab-btn.active { color: var(--navy); border-bottom-color: var(--gold); }
+.tab-btn .tnum {
+  background: var(--navy); color: var(--gold-light);
+  border-radius: 5px; padding: 2px 7px; font-size: .7rem;
+}
+.tab-btn.active .tnum { background: var(--gold); color: var(--navy); }
+
+/* ── MAIN ── */
+.main { max-width: 1000px; margin: 0 auto; padding: 28px 20px 60px; }
+
+/* ── PAGE ── */
+.page { display: none; }
+.page.active { display: block; animation: fadeIn .3s ease; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+/* ── SECTION HEADER ── */
+.sec-header {
+  margin-bottom: 24px;
+  border-left: 5px solid var(--gold);
+  padding-left: 16px;
+}
+.sec-header h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.6rem; color: var(--navy);
+}
+.sec-header p { color: #666; font-size: .9rem; margin-top: 4px; }
+
+/* ── CARD ── */
+.card {
+  background: white; border: 1.5px solid var(--border);
+  border-radius: var(--r); padding: 24px;
+  margin-bottom: 18px;
+  box-shadow: 0 2px 14px var(--shadow);
+  transition: box-shadow .2s;
+}
+.card:hover { box-shadow: 0 4px 24px rgba(15,15,26,.16); }
+.card-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.1rem; color: var(--navy);
+  margin-bottom: 14px;
+  display: flex; align-items: center; gap: 10px;
+  padding-bottom: 10px; border-bottom: 1px solid var(--border);
+}
+.card-title .icon {
+  width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 1rem;
+}
+.icon-navy { background: var(--navy); color: var(--gold-light); }
+.icon-gold { background: linear-gradient(135deg,var(--gold),#e8b84b); color: var(--navy); }
+.icon-green { background: var(--green); color: white; }
+.icon-blue { background: var(--blue); color: white; }
+.icon-purple { background: var(--purple); color: white; }
+.icon-teal { background: var(--teal); color: white; }
+.icon-red { background: var(--red); color: white; }
+
+/* ── FORMULA BOX ── */
+.formula {
+  background: linear-gradient(135deg, var(--navy), var(--navy-mid));
+  color: var(--gold-light); border-radius: 10px;
+  padding: 16px 24px; text-align: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 1.25rem; font-weight: 600;
+  margin: 14px 0; letter-spacing: 1px;
+}
+.formula .sub { font-size: .78rem; opacity: .65; margin-top: 5px; font-weight: 400; letter-spacing: 0; font-family: 'IBM Plex Sans', sans-serif; }
+
+/* ── INFO BLOCK ── */
+.info {
+  border-radius: 9px; padding: 13px 17px;
+  margin: 12px 0; font-size: .88rem; line-height: 1.7;
+  border-left: 4px solid;
+}
+.info-blue { background: var(--blue-pale); border-color: var(--blue); color: #1a3a8f; }
+.info-green { background: var(--green-pale); border-color: var(--green); color: #145a30; }
+.info-gold { background: var(--gold-pale); border-color: var(--gold); color: #7a5a10; }
+.info-red { background: var(--red-pale); border-color: var(--red); color: #8b1a14; }
+.info-cream { background: var(--cream); border-color: var(--border); color: #555; }
+
+/* ── GRID ── */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+@media(max-width: 640px) { .g2, .g3 { grid-template-columns: 1fr; } }
+
+/* ── ROLE SPLIT ── */
+.role-split { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 2px solid var(--border); border-radius: var(--r); overflow: hidden; margin-bottom: 18px; }
+.role-panel { padding: 20px; }
+.role-panel.left { background: var(--blue-pale); border-right: 2px solid var(--border); }
+.role-panel.right { background: var(--gold-pale); }
+.role-who {
+  font-size: .72rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1.5px; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 6px;
+}
+.role-who.a { color: var(--blue); }
+.role-who.b { color: var(--gold); }
+.who-dot { width: 8px; height: 8px; border-radius: 50%; }
+.role-panel ul { padding-left: 18px; font-size: .87rem; line-height: 2; }
+@media(max-width: 640px) { .role-split { grid-template-columns: 1fr; } .role-panel.left { border-right: none; border-bottom: 2px solid var(--border); } }
+
+/* ── STEP LIST ── */
+.step-list { list-style: none; }
+.step-item {
+  display: flex; gap: 12px; padding: 12px 0;
+  border-bottom: 1px solid var(--border); align-items: flex-start;
+}
+.step-item:last-child { border-bottom: none; }
+.step-num {
+  background: var(--navy); color: var(--gold-light);
+  width: 28px; height: 28px; border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: .8rem; font-weight: 700; flex-shrink: 0;
+}
+.step-text { font-size: .9rem; line-height: 1.6; }
+.step-text strong { color: var(--navy); }
+
+/* ── TABLE ── */
+.tbl-wrap { overflow-x: auto; border-radius: 10px; border: 1.5px solid var(--border); margin-bottom: 16px; }
+.tbl { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.tbl th { background: var(--navy); color: var(--gold-light); padding: 11px 14px; text-align: left; font-size: .8rem; white-space: nowrap; }
+.tbl td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+.tbl tr:nth-child(even) td { background: var(--cream); }
+.tbl tr:last-child td { border-bottom: none; }
+
+/* ── TASK CARDS ── */
+.task-card {
+  border-radius: 12px; border: 2px solid;
+  overflow: hidden; margin-bottom: 14px;
+}
+.task-head {
+  padding: 12px 18px; font-size: .78rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.task-body { padding: 18px; background: white; }
+.task-q { font-size: .95rem; font-weight: 600; line-height: 1.7; margin-bottom: 12px; }
+.task-hint {
+  font-size: .82rem; padding: 9px 13px; border-radius: 8px;
+  margin-bottom: 12px; line-height: 1.5;
+}
+.answer-box {
+  background: var(--green-pale); border: 1.5px solid var(--green);
+  border-radius: 9px; padding: 13px 16px;
+  font-size: .88rem; line-height: 1.7; display: none;
+}
+.answer-box.show { display: block; animation: fadeIn .3s ease; }
+
+/* ── LEVEL A ── */
+.task-a { border-color: var(--green); }
+.task-a .task-head { background: var(--green); color: white; }
+.task-a .task-hint { background: var(--green-pale); color: #145a30; }
+/* LEVEL B */
+.task-b { border-color: var(--gold); }
+.task-b .task-head { background: var(--gold); color: var(--navy); }
+.task-b .task-hint { background: var(--gold-pale); color: #7a5a10; }
+/* LEVEL C */
+.task-c { border-color: var(--navy); }
+.task-c .task-head { background: var(--navy); color: var(--gold-light); }
+.task-c .task-hint { background: var(--blue-pale); color: #1a3a8f; }
+
+/* ── BUTTONS ── */
+.btn {
+  padding: 9px 20px; border: none; border-radius: 8px;
+  font-family: 'IBM Plex Sans', sans-serif; font-size: .84rem; font-weight: 600;
+  cursor: pointer; transition: all .2s; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn-navy { background: var(--navy); color: var(--gold-light); }
+.btn-gold { background: var(--gold); color: var(--navy); }
+.btn-green { background: var(--green); color: white; }
+.btn-outline { background: white; border: 2px solid var(--border); color: var(--ink); }
+.btn-outline:hover { border-color: var(--navy); color: var(--navy); }
+.btn-red { background: var(--red); color: white; }
+
+/* ── PROGRESS ── */
+.progress-wrap { background: var(--border); border-radius: 20px; height: 8px; margin: 8px 0; }
+.progress-bar {
+  height: 100%; border-radius: 20px;
+  background: linear-gradient(90deg, var(--green), #27ae60);
+  transition: width .5s ease;
+}
+
+/* ── SCORE MINI CARDS ── */
+.score-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+@media(max-width: 600px) { .score-grid { grid-template-columns: repeat(2,1fr); } }
+.score-mini {
+  background: white; border: 1.5px solid var(--border);
+  border-radius: 10px; padding: 16px; text-align: center;
+}
+.score-mini-val { font-size: 2rem; font-weight: 800; font-family: 'Playfair Display', serif; color: var(--navy); }
+.score-mini-lbl { font-size: .72rem; color: #888; margin-top: 2px; }
+
+/* ── TIMER ── */
+.timer-controls { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.time-preset {
+  padding: 7px 14px; border: 1.5px solid var(--border); border-radius: 8px;
+  font-size: .82rem; font-weight: 600; cursor: pointer; background: white;
+  transition: all .15s;
+}
+.time-preset:hover, .time-preset.sel { background: var(--navy); color: var(--gold-light); border-color: var(--navy); }
+
+/* ── CHECKLIST ── */
+.check-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+}
+.check-item:last-child { border-bottom: none; }
+.check-box {
+  width: 22px; height: 22px; border-radius: 6px;
+  border: 2px solid var(--border); flex-shrink: 0;
+  cursor: pointer; transition: all .15s; margin-top: 1px;
+  display: flex; align-items: center; justify-content: center;
+}
+.check-box.done { background: var(--green); border-color: var(--green); color: white; font-size: .85rem; }
+.check-text { font-size: .88rem; line-height: 1.55; cursor: pointer; }
+.check-text.done-text { text-decoration: line-through; color: #aaa; }
+
+/* ── DEBATE CARD ── */
+.debate-turn {
+  border: 1.5px solid var(--border); border-radius: 10px;
+  overflow: hidden; margin-bottom: 12px;
+}
+.debate-speaker {
+  padding: 9px 16px; font-size: .78rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1px;
+}
+.debate-speaker.sp-a { background: var(--blue-pale); color: var(--blue); }
+.debate-speaker.sp-b { background: var(--gold-pale); color: var(--gold); }
+.debate-content { padding: 13px 16px; font-size: .9rem; line-height: 1.65; }
+
+/* ── REFLECT TEXTAREA ── */
+.reflect-label { font-size: .82rem; font-weight: 600; color: var(--navy); margin-bottom: 6px; }
+.reflect-ta {
+  width: 100%; border: 1.5px solid var(--border); border-radius: 8px;
+  padding: 10px 14px; font-family: 'IBM Plex Sans', sans-serif; font-size: .9rem;
+  resize: vertical; min-height: 70px; outline: none; transition: border .2s;
+  color: var(--ink); background: white;
+}
+.reflect-ta:focus { border-color: var(--gold); }
+
+/* ── TROPHY ── */
+.trophy-card {
+  text-align: center; padding: 40px 30px;
+  background: linear-gradient(135deg, var(--navy), var(--navy-mid));
+  border-radius: var(--r); color: white;
+}
+.trophy-icon { font-size: 4rem; margin-bottom: 16px; }
+.trophy-title { font-family: 'Playfair Display', serif; font-size: 2rem; color: var(--gold-light); margin-bottom: 8px; }
+.trophy-sub { opacity: .65; font-size: .9rem; }
+.star-row { display: flex; justify-content: center; gap: 6px; margin: 16px 0; }
+.star { font-size: 1.8rem; opacity: .2; cursor: pointer; transition: all .15s; }
+.star.lit { opacity: 1; transform: scale(1.15); }
+
+/* ── BADGE PILLS ── */
+.badge { display: inline-block; border-radius: 20px; padding: 3px 11px; font-size: .72rem; font-weight: 700; }
+.badge-green { background: var(--green-pale); color: var(--green); }
+.badge-gold { background: var(--gold-pale); color: var(--gold); }
+.badge-navy { background: var(--blue-pale); color: var(--navy); }
+.badge-red { background: var(--red-pale); color: var(--red); }
+
+/* ── SEPARATOR ── */
+.sep { height: 1px; background: var(--border); margin: 20px 0; }
+
+/* ── NOTIFICATION ── */
+#notif {
+  position: fixed; bottom: 24px; right: 24px; z-index: 999;
+  background: var(--navy); color: var(--gold-light);
+  border-radius: 10px; padding: 13px 20px;
+  font-size: .88rem; font-weight: 500;
+  box-shadow: 0 6px 24px rgba(0,0,0,.3);
+  transform: translateY(80px); opacity: 0;
+  transition: all .35s cubic-bezier(.34,1.56,.64,1);
+  max-width: 300px;
+}
+#notif.show { transform: translateY(0); opacity: 1; }
+
+/* ── TIMER MODAL ── */
+#timer-modal {
+  position: fixed; inset: 0; z-index: 500;
+  background: rgba(15,15,26,.7); display: none;
+  align-items: center; justify-content: center;
+}
+#timer-modal.open { display: flex; }
+.timer-box {
+  background: white; border-radius: 16px;
+  padding: 36px 48px; text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,.35);
+}
+.timer-big {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 5rem; font-weight: 700; color: var(--navy);
+  line-height: 1; margin: 16px 0;
+}
+.timer-big.urgent { color: var(--red); animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.6} }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--cream); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-title">🤝 Жұптық Жұмыс<br>Платформасы</div>
+  <div class="splash-sub">«Квадрат теңдеулер» · 8-сынып · Алгебра</div>
+  <div class="splash-pairs">
+    <div class="pair-slot">
+      <div class="pair-label">👤 А-Серіктес аты</div>
+      <input class="pair-input" id="nameA" placeholder="Аты-жөні..." maxlength="30">
+    </div>
+    <div class="pair-slot">
+      <div class="pair-label">👤 B-Серіктес аты</div>
+      <input class="pair-input" id="nameB" placeholder="Аты-жөні..." maxlength="30">
+    </div>
+  </div>
+  <button class="btn-start" onclick="startPlatform()">Жұмысты бастау →</button>
+</div>
+
+<!-- HEADER -->
+<div class="header" id="mainHeader" style="display:none;">
+  <div class="header-left">
+    <div class="header-logo">📐</div>
+    <div>
+      <div class="header-title">Жұптық Жұмыс Платформасы</div>
+      <div class="header-subtitle">«Квадрат теңдеулер» · 8-сынып</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <div class="pair-badge" id="pairBadge">— & —</div>
+    <div id="timer-display" onclick="openTimer()">⏱ 00:00</div>
+    <div id="score-badge">⭐ 0 балл</div>
+  </div>
+</div>
+
+<!-- NAV -->
+<div class="nav" id="mainNav" style="display:none;">
+  <button class="tab-btn active" onclick="goTab('nusqau',this)">📋 Нұсқаулық</button>
+  <button class="tab-btn" onclick="goTab('teoria',this)">📐 Теория</button>
+  <button class="tab-btn" onclick="goTab('esepter',this)">🧮 Есептер <span class="tnum">15</span></button>
+  <button class="tab-btn" onclick="goTab('debat',this)">💬 Пікірталас</button>
+  <button class="tab-btn" onclick="goTab('taimer',this)">⏱ Тапсырмалар</button>
+  <button class="tab-btn" onclick="goTab('bagalau',this)">📊 Бағалау</button>
+  <button class="tab-btn" onclick="goTab('refl',this)">🌟 Рефлексия</button>
+</div>
+
+<!-- MAIN -->
+<div class="main" id="mainContent" style="display:none;">
+
+<!-- ══════════════════════ НҰСҚАУЛЫҚ ══════════════════════ -->
+<div id="nusqau" class="page active">
+  <div class="sec-header">
+    <h2>📋 Жұптық Жұмыс Нұсқаулығы</h2>
+    <p>Жұмысты бастамас бұрын мынадай ережелерді бірге оқыңыздар</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon icon-gold">🎯</span> Бүгінгі мақсат</div>
+    <div class="info info-blue">
+      «Квадрат теңдеулер» тақырыбы бойынша жұптық зерттеу жасап, теңдеулерді бірге шешіп, бір-бірінің шешімін тексеріп, пікірталас жүргізу.
+    </div>
+    <div class="g3" style="margin-top:14px;">
+      <div style="background:var(--cream);border-radius:10px;padding:16px;text-align:center;">
+        <div style="font-size:1.8rem;margin-bottom:6px;">⏱</div>
+        <div style="font-weight:700;color:var(--navy);">45 минут</div>
+        <div style="font-size:.78rem;color:#888;">Жалпы уақыт</div>
+      </div>
+      <div style="background:var(--cream);border-radius:10px;padding:16px;text-align:center;">
+        <div style="font-size:1.8rem;margin-bottom:6px;">🧮</div>
+        <div style="font-weight:700;color:var(--navy);">15 есеп</div>
+        <div style="font-size:.78rem;color:#888;">3 деңгей × 5</div>
+      </div>
+      <div style="background:var(--cream);border-radius:10px;padding:16px;text-align:center;">
+        <div style="font-size:1.8rem;margin-bottom:6px;">⭐</div>
+        <div style="font-weight:700;color:var(--navy);">30 балл</div>
+        <div style="font-size:.78rem;color:#888;">Максималды</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="role-split">
+    <div class="role-panel left">
+      <div class="role-who a"><div class="who-dot" style="background:var(--blue);"></div> А-Серіктес рөлі</div>
+      <ul>
+        <li>Есепті <strong>бірінші оқиды</strong></li>
+        <li>Шешу жолын <strong>дауыстап айтады</strong></li>
+        <li>Формуланы <strong>жазады</strong></li>
+        <li>B серіктестің қатесін <strong>дипломатиялы түзетеді</strong></li>
+        <li>Тақ нөмірлі есептерде <strong>жетекші</strong></li>
+      </ul>
+    </div>
+    <div class="role-panel right">
+      <div class="role-who b"><div class="who-dot" style="background:var(--gold);"></div> B-Серіктес рөлі</div>
+      <ul>
+        <li>Есепті мұқият <strong>тыңдайды</strong></li>
+        <li>Қателерді <strong>іздейді, тексереді</strong></li>
+        <li>Виет теоремасымен <strong>тексереді</strong></li>
+        <li>A серіктеске <strong>сұрақ қояды</strong></li>
+        <li>Жұп нөмірлі есептерде <strong>жетекші</strong></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon icon-navy">📋</span> Жұмыс кезеңдері</div>
+    <ul class="step-list">
+      <li class="step-item"><div class="step-num">1</div><div class="step-text"><strong>Теория (8 мин)</strong> — «Теория» бетіне өтіп, формулаларды бірге оқыңыздар. A серіктес дискриминантты, B серіктес Виет теоремасын дауыстап оқиды.</div></li>
+      <li class="step-item"><div class="step-num">2</div><div class="step-text"><strong>А-деңгейі есептер (8 мин)</strong> — 5 базалық есепті бірге шешіңіздер. Жауапты ашпастан алдымен өздеріңіз табыңыздар.</div></li>
+      <li class="step-item"><div class="step-num">3</div><div class="step-text"><strong>B-деңгейі есептер (10 мин)</strong> — 5 орта деңгей есеп. Рөлдерді ауыстырыңыздар: енді B жетекші болады.</div></li>
+      <li class="step-item"><div class="step-num">4</div><div class="step-text"><strong>C-деңгейі есептер (10 мин)</strong> — 5 жоғары деңгей есеп. Мәтіндік есептерді теңдеуге аударып шешіңіздер.</div></li>
+      <li class="step-item"><div class="step-num">5</div><div class="step-text"><strong>Пікірталас (5 мин)</strong> — «Пікірталас» бетіне өтіп, бір-бірінізге математикалық сұрақтар қойыңыздар.</div></li>
+      <li class="step-item"><div class="step-num">6</div><div class="step-text"><strong>Рефлексия (4 мин)</strong> — «Рефлексия» бетінде жұмысты бағалаңыздар.</div></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon icon-green">✅</span> Жұмыс алдындағы дайындық тізімі</div>
+    <div id="checklist">
+      <div class="check-item" onclick="toggleCheck(this)"><div class="check-box">✓</div><div class="check-text">Дәптер мен қаламды дайындадым</div></div>
+      <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><div class="check-text">Серіктесіммен орнымды жайластырдым</div></div>
+      <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><div class="check-text">ax² + bx + c = 0 формуласын білемін</div></div>
+      <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><div class="check-text">D = b² − 4ac формуласын білемін</div></div>
+      <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><div class="check-text">Виет теоремасын: x₁+x₂ = −b/a, x₁·x₂ = c/a білемін</div></div>
+      <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><div class="check-text">Рөлімді түсіндім (А немесе B серіктес)</div></div>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:24px;">
+    <button class="btn btn-gold" style="font-size:1rem;padding:13px 36px;" onclick="goTab('teoria',document.querySelectorAll('.tab-btn')[1])">Теорияны оқуды бастау →</button>
+  </div>
+</div>
+
+<!-- ══════════════════════ ТЕОРИЯ ══════════════════════ -->
+<div id="teoria" class="page">
+  <div class="sec-header">
+    <h2>📐 Теориялық негіздер</h2>
+    <p>Есептерге кіріспес бұрын формулаларды бірге оқыңыздар</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon icon-navy">📖</span> Квадрат теңдеу анықтамасы</div>
+    <p style="font-size:.92rem;line-height:1.75;margin-bottom:14px;">
+      <strong>Квадрат теңдеу</strong> — ax² + bx + c = 0 (a ≠ 0) түріндегі теңдеу, мұнда x — белгісіз шама, a, b, c — нақты сандар.
+      <em>a</em> коэффициенті «жетекші коэффициент» деп аталады және a нөлге тең болмайды.
+    </p>
+    <div class="formula">ax² + bx + c = 0, мұнда a ≠ 0<div class="sub">a — жетекші коэффициент | b — x алдындағы | c — бос мүше</div></div>
+    <div class="info info-gold">
+      <strong>Мысал:</strong> 2x² − 5x + 3 = 0 теңдеуінде a = 2, b = −5, c = 3.
+      Белгілеріне мұқият назар аудар! b = −5, c = +3.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon icon-blue">📊</span> Квадрат теңдеулердің түрлері</div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Түрі</th><th>Шарты</th><th>Мысалы</th><th>Шешу тәсілі</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Толық</strong></td><td>a≠0, b≠0, c≠0</td><td>2x²+5x−3=0</td><td>Дискриминант</td></tr>
+          <tr><td><strong>Толық емес (b=0)</strong></td><td>a≠0, b=0, c≠0</td><td>3x²−12=0</td><td>x²=k → x=±√k</td></tr>
+          <tr><td><strong>Толық емес (c=0)</strong></td><td>a≠0, b≠0, c=0</td><td>5x²+7x=0</td><td>x(ax+b)=0 жіктеу</td></tr>
+          <tr><td><strong>Толық емес (b=c=0)</strong></td><td>a≠0, b=0, c=0</td><td>4x²=0</td><td>x=0 жалғыз</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon icon-red">D</span> Дискриминант формуласы</div>
+    <p style="font-size:.9rem;margin-bottom:12px;">Дискриминант — теңдеудің түбірлер санын алдын ала анықтайтын өрнек:</p>
+    <div class="formula">D = b² − 4ac</div>
+    <div class="g3" style="margin-top:14px;gap:10px;">
+      <div style="background:var(--red-pale);border:1.5px solid var(--red);border-radius:10px;padding:16px;text-align:center;">
+        <div style="font-size:1.3rem;font-weight:800;color:var(--red);">D &lt; 0</div>
+        <div style="font-size:.82rem;margin-top:6px;color:#8b1a14;">Нақты түбір жоқ</div>
+      </div>
+      <div style="background:var(--gold-pale);border:1.5px solid var(--gold);border-radius:10px;padding:16px;text-align:center;">
+        <div style="font-size:1.3rem;font-weight:800;color:var(--gold);">D = 0</div>
+        <div style="font-size:.82rem;margin-top:4px;color:#7a5a10;">x = −b/2a</div>
+        <div style="font-size:.75rem;color:#7a5a10;">Бір (қос) түбір</div>
+      </div>
+      <div style="background:var(--green-pale);border:1.5px solid var(--green);border-radius:10px;padding:16px;text-align:center;">
+        <div style="font-size:1.3rem;font-weight:800;color:var(--green);">D &gt; 0</div>
+        <div style="font-size:.82rem;margin-top:4px;color:#145a30;">x₁,₂=(−b±√D)/2a</div>
+        <div style="font-size:.75rem;color:#145a30;">Екі түбір</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon icon-green">V</span> Виет теоремасы</div>
+    <p style="font-size:.9rem;margin-bottom:12px;">Егер x₁ және x₂ — ax²+bx+c=0 теңдеуінің түбірлері болса (D≥0):</p>
+    <div class="g2">
+      <div class="formula">x₁ + x₂ = −b/a<div class="sub">Түбірлер қосындысы</div></div>
+      <div class="formula" style="background:linear-gradient(135deg,var(--green),#27ae60);">x₁ · x₂ = c/a<div class="sub">Түбірлер көбейтіндісі</div></div>
+    </div>
+    <div class="info info-green">
+      <strong>Кері Виет теоремасы:</strong> x₁+x₂ = p және x₁·x₂ = q болса, x²−px+q=0 теңдеуін жаз.
+      Мысал: қосындысы 8, көбейтіндісі 15 → x²−8x+15=0
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon icon-purple">🔢</span> Шешу алгоритмі</div>
+    <ul class="step-list">
+      <li class="step-item"><div class="step-num">1</div><div class="step-text">ax²+bx+c=0 стандарт түріне келтір. <strong>a, b, c мәндерін жаз.</strong></div></li>
+      <li class="step-item"><div class="step-num">2</div><div class="step-text">Теңдеу түрін ажырат: толық немесе толық емес?</div></li>
+      <li class="step-item"><div class="step-num">3</div><div class="step-text"><strong>D = b² − 4ac</strong> формуласымен есепте.</div></li>
+      <li class="step-item"><div class="step-num">4</div><div class="step-text">D&lt;0→шешімі жоқ. D=0→x=−b/2a. D&gt;0→x₁,₂=(−b±√D)/2a</div></li>
+      <li class="step-item"><div class="step-num">5</div><div class="step-text"><strong>Виет теоремасымен тексер:</strong> x₁+x₂=−b/a ✓ және x₁·x₂=c/a ✓</div></li>
+      <li class="step-item"><div class="step-num">6</div><div class="step-text">Жауапты жаз. Мәтіндік есепте шартқа сәйкестендір.</div></li>
+    </ul>
+  </div>
+</div>
+
+<!-- ══════════════════════ ЕСЕПТЕР ══════════════════════ -->
+<div id="esepter" class="page">
+  <div class="sec-header">
+    <h2>🧮 Деңгейлік Есептер</h2>
+    <p>Алдымен жауапты өздеріңіз табыңыздар, содан кейін «Жауапты ашу» батырмасын басыңыз</p>
+  </div>
+
+  <!-- A LEVEL -->
+  <div class="card">
+    <div class="card-title"><span class="icon icon-green">A</span> А-деңгейі — Базалық есептер <span class="badge badge-green">5 есеп × 1 балл</span></div>
+
+    <div class="task-card task-a">
+      <div class="task-head"><span>А-1 · Толық емес (b=0)</span><span class="badge" style="background:rgba(255,255,255,.25);color:white;">А-серіктес жетекші</span></div>
+      <div class="task-body">
+        <div class="task-q">3x² − 27 = 0 теңдеуін шешіңіз.</div>
+        <div class="task-hint">💡 b=0 болғандықтан бұл толық емес теңдеу. 3x²=27 → x²=9 → x=?</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-green" onclick="showAns('a1')">Жауапты ашу</button>
+          <button class="btn btn-outline" onclick="addScore(1,'А-1')">+1 балл ✓</button>
+        </div>
+        <div class="answer-box" id="a1">✅ x₁=3, x₂=−3 (x=±√9=±3)<br>Тексеру: x₁+x₂=0=0/3✓; x₁·x₂=−9=−27/3✓</div>
+      </div>
+    </div>
+
+    <div class="task-card task-a">
+      <div class="task-head"><span>А-2 · Толық емес (c=0)</span><span class="badge" style="background:rgba(255,255,255,.25);color:white;">B-серіктес жетекші</span></div>
+      <div class="task-body">
+        <div class="task-q">5x² + 10x = 0 теңдеуін шешіңіз.</div>
+        <div class="task-hint">💡 c=0 болғандықтан жіктеу тәсілін қолдан: x(5x+10)=0</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-green" onclick="showAns('a2')">Жауапты ашу</button>
+          <button class="btn btn-outline" onclick="addScore(1,'А-2')">+1 балл ✓</button>
+        </div>
+        <div class="answer-box" id="a2">✅ x₁=0, x₂=−2<br>x(5x+10)=0 → x=0 немесе 5x+10=0 → x=−2<br>Тексеру: 0+(−2)=−2=−10/5✓; 0·(−2)=0=0/5✓</div>
+      </div>
+    </div>
+
+    <div class="task-card task-a">
+      <div class="task-head"><span>А-3 · a, b, c анықтау</span><span class="badge" style="background:rgba(255,255,255,.25);color:white;">А-серіктес жетекші</span></div>
+      <div class="task-body">
+        <div class="task-q">4x² − 3x + 7 = 0 теңдеуінде a, b, c мәндерін анықтаңыздар. Теңдеу түрін айтыңыздар.</div>
+        <div class="task-hint">💡 ax²+bx+c=0 стандарт формасымен салыстыр. Белгілерге назар аудар!</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-green" onclick="showAns('a3')">Жауапты ашу</button>
+          <button class="btn btn-outline" onclick="addScore(1,'А-3')">+1 балл ✓</button>
+        </div>
+        <div class="answer-box" id="a3">✅ a=4, b=−3, c=7<br>Теңдеу түрі: <strong>Толық квадрат теңдеу</strong> (a≠0, b≠0, c≠0)</div>
+      </div>
+    </div>
+
+    <div class="task-card task-a">
+      <div class="task-head"><span>А-4 · Дискриминант</span><span class="badge" style="background:rgba(255,255,255,.25);color:white;">B-серіктес жетекші</span></div>
+      <div class="task-body">
+        <div class="task-q">x² − 4 = 0 теңдеуінің дискриминантын есептеп, түбірлер санын анықтаңыздар.</div>
+        <div class="task-hint">💡 b=0, a=1, c=−4. D=b²−4ac=0²−4·1·(−4)=?</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-green" onclick="showAns('a4')">Жауапты ашу</button>
+          <button class="btn btn-outline" onclick="addScore(1,'А-4')">+1 балл ✓</button>
+        </div>
+        <div class="answer-box" id="a4">✅ D=0+16=16 &gt; 0 → Екі түбір бар<br>x=±√4=±2 → x₁=2, x₂=−2<br>(Немесе: x²=4 → x=±2 тікелей де шығаруға болады)</div>
+      </div>
+    </div>
+
+    <div class="task-card task-a">
+      <div class="task-head"><span>А-5 · Толық шешу</span><span class="badge" style="background:rgba(255,255,255,.25);color:white;">Бірге шешіңіздер</span></div>
+      <div class="task-body">
+        <div class="task-q">x² − 5x + 6 = 0 теңдеуін толық шешіңіздер. Виет теоремасымен тексеріңіздер.</div>
+        <div class="task-hint">💡 a=1, b=−5, c=6. D=(−5)²−4·1·6=25−24=1. x=(5±1)/2</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-green" onclick="showAns('a5')">Жауапты ашу</button>
+          <button class="btn btn-outline" onclick="addScore(1,'А-5')">+1 балл ✓</button>
+        </div>
+        <div class="answer-box" id="a5">✅ D=1&gt;0 → x₁=(5+1)/2=3, x₂=(5−1)/2=2<br>Виет тексеру: 3+2=5=−(−5)/1 ✓; 3·2=6=6/1 ✓<br><strong>Жауабы: x₁=3, x₂=2</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- B LEVEL -->
+  <div class="card">
+    <div class="card-title"><span class="icon icon-gold">B</span> B-деңгейі — Орта деңгей есептер <span class="badge badge-gold">5 есеп × 2 балл</span></div>
+
+    <div class="task-card task-b">
+      <div class="task-head"><span>B-1 · Толық шешу</span><span class="badge" style="background:rgba(255,255,255,.3);color:#5a3500;">Рөлдерді ауыстыр!</span></div>
+      <div class="task-body">
+        <div class="task-q">2x² + 7x − 15 = 0 теңдеуін дискриминант арқылы шешіңіздер.</div>
+        <div class="task-hint">💡 a=2, b=7, c=−15. D=49−4·2·(−15)=49+120=169. √169=?</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-gold" onclick="showAns('b1')">Жауапты ашу</button>
+          <button class="btn btn-outline" onclick="addScore(2,'B-1')">+2 балл ✓</button>
+        </div>
+        <div class="answer-box" id="b1">✅ D=169, √D=13<br>x₁=(−7+13)/4=6/4=<strong>1.5</strong>, x₂=(−7−13)/4=−20/4=<strong>−5</strong><br>Виет: 1.5+(−5)=−3.5=−7/2 ✓; 1.5·(−5)=−7.5=−15/2 ✓</div>
+      </div>
+    </div>
+
+    <div class="task-card task-b">
+      <div class="task-head"><span>B-2 · D=0 жағдайы</span></div>
+      <div class="task-body">
+        <div class="task-q">x² + 6x + 9 = 0 теңдеуін шешіңіздер. D=0 жағдайын бірге түсіндіріңіздер.</div>
+        <div class="task-hint">💡 D=36−36=? Бұл қандай жағдай? Бұл теңдеу кемелді квадрат ретінде де жазылады.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-gold" onclick="showAns('b2')">Жауапты ашу</button>
+          <button class="btn btn-outline" onclick="addScore(2,'B-2')">+2 балл ✓</button>
+        </div>
+        <div class="answer-box" id="b2">✅ D=36−4·1·9=0 → Бір (қос) түбір<br>x=−6/(2·1)=<strong>−3</strong><br>Яғни x₁=x₂=−3. Бұл (x+3)²=0 ретінде де жазылады.</div>
+      </div>
+    </div>
+
+    <div class="task-card task-b">
+      <div class="task-head"><span>B-3 · Виет тексеруі</span></div>
+      <div class="task-body">
+        <div class="task-q">3x² − 7x + 4 = 0 теңдеуін шешіп, Виет теоремасымен тексеріңіздер.</div>
+        <div class="task-hint">💡 a=3, b=−7, c=4. D=49−48=1. x=(7±1)/6</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-gold" onclick="showAns('b3')">Жауапты ашу</button>
+          <button class="btn btn-outline" onclick="addScore(2,'B-3')">+2 балл ✓</button>
+        </div>
+        <div class="answer-box" id="b3">✅ D=1. x₁=(7+1)/6=8/6=<strong>4/3</strong>, x₂=(7−1)/6=<strong>1</strong><br>Виет: 4/3+1=7/3=7/3 ✓; 4/3·1=4/3=4/3 ✓</div>
+      </div>
+    </div>
+
+    <div class="task-card task-b">
+      <div class="task-head"><span>B-4 · Кері Виет теоремасы</span></div>
+      <div class="task-body">
+        <div class="task-q">Түбірлерінің қосындысы 7, ал көбейтіндісі 10 болатын квадрат теңдеуді жасаңыздар және түбірлерін табыңыздар.</div>
+        <div class="task-hint">💡 Кері Виет: x₁+x₂=7, x₁·x₂=10 → теңдеу: x²−7x+10=0</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-gold" onclick="showAns('b4')">Жауапты ашу</button>
+          <button class="btn btn-outline" onclick="addScore(2,'B-4')">+2 балл ✓</button>
+        </div>
+        <div class="answer-box" id="b4">✅ Теңдеу: x²−7x+10=0<br>D=49−40=9. x₁=(7+3)/2=<strong>5</strong>, x₂=(7−3)/2=<strong>2</strong><br>Тексеру: 5+2=7 ✓; 5·2=10 ✓</div>
+      </div>
+    </div>
+
+    <div class="task-card task-b">
+      <div class="task-head"><span>B-5 · Аралас есеп</span></div>
+      <div class="task-body">
+        <div class="task-q">4x² − 12x + 9 = 0 теңдеуін шешіп, нәтиженің ерекшелігін бірге түсіндіріңіздер.</div>
+        <div class="task-hint">💡 D=144−144=? Бұл теңдеу кемелді квадрат сияқты болып тұр... (2x−3)²=0</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-gold" onclick="showAns('b5')">Жауапты ашу</button>
+          <button class="btn btn-outline" onclick="addScore(2,'B-5')">+2 балл ✓</button>
+        </div>
+        <div class="answer-box" id="b5">✅ D=144−144=0 → Бір қос түбір<br>x=12/(2·4)=<strong>3/2=1.5</strong><br>Ерекшелік: (2x−3)²=0 → 2x=3 → x=1.5</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- C LEVEL -->
+  <div class="card">
+    <div class="card-title"><span class="icon icon-navy">C</span> C-деңгейі — Жоғары деңгей есептер <span class="badge badge-navy">5 есеп × 3 балл</span></div>
+
+    <div class="task-card task-c">
+      <div class="task-head"><span>C-1 · Мәтіндік есеп (Геометрия)</span></div>
+      <div class="task-body">
+        <div class="task-q">Тіктөртбұрыштың ұзындығы енінен 3 см артық. Ауданы 28 см². Тіктөртбұрыштың өлшемдерін табыңыздар.</div>
+        <div class="task-hint">💡 Еніне x деп белгіле → ұзындығы (x+3) → x(x+3)=28 → x²+3x−28=0</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-navy" onclick="showAns('c1')">Жауапты ашу</button>
+          <button class="btn btn-outline" onclick="addScore(3,'C-1')">+3 балл ✓</button>
+        </div>
+        <div class="answer-box" id="c1">✅ x²+3x−28=0. D=9+112=121, √D=11<br>x₁=(−3+11)/2=<strong>4</strong>, x₂=(−3−11)/2=−7 (жарамсыз, x&gt;0)<br><strong>Жауабы: ені=4 см, ұзындығы=7 см</strong><br>Тексеру: 4·7=28 ✓; 7−4=3 ✓</div>
+      </div>
+    </div>
+
+    <div class="task-card task-c">
+      <div class="task-head"><span>C-2 · Мәтіндік есеп (Бағдарламалау)</span></div>
+      <div class="task-body">
+        <div class="task-q">Шарик 4 секундта жерге түсті. Биіктік h = 20t − 5t² формуласымен берілген. Бастапқы биіктікті табыңыздар және шарик жерге неше секундта жетсе, сол уақытты тексеріңіздер.</div>
+        <div class="task-hint">💡 t=0 кезіндегі h мәнін тап (бастапқы биіктік). Содан кейін h=0 деп қойып, 5t²−20t=0 теңдеуін шеш.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-navy" onclick="showAns('c2')">Жауапты ашу</button>
+          <button class="btn btn-outline" onclick="addScore(3,'C-2')">+3 балл ✓</button>
+        </div>
+        <div class="answer-box" id="c2">✅ t=0: h=0 (бастапқы нүкте)<br>h=0: 5t²−20t=0 → 5t(t−4)=0 → t=0 немесе t=4<br>t=4 сек — жерге жету уақыты ✓<br>h(2)=20·2−5·4=40−20=20 м — ең биік нүкте t=2 сек</div>
+      </div>
+    </div>
+
+    <div class="task-card task-c">
+      <div class="task-head"><span>C-3 · |x²−5x| = 6 теңдеуі</span></div>
+      <div class="task-body">
+        <div class="task-q">|x² − 5x| = 6 теңдеуін шешіңіздер. Барлық жауаптарды табыңыздар.</div>
+        <div class="task-hint">💡 Екі жағдай: (1) x²−5x=6 → x²−5x−6=0 және (2) x²−5x=−6 → x²−5x+6=0</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-navy" onclick="showAns('c3')">Жауапты ашу</button>
+          <button class="btn btn-outline" onclick="addScore(3,'C-3')">+3 балл ✓</button>
+        </div>
+        <div class="answer-box" id="c3">✅ Жағдай 1: x²−5x−6=0 → D=25+24=49 → x=6 немесе x=−1<br>Жағдай 2: x²−5x+6=0 → D=25−24=1 → x=3 немесе x=2<br><strong>Жауабы: x∈{−1; 2; 3; 6}</strong></div>
+      </div>
+    </div>
+
+    <div class="task-card task-c">
+      <div class="task-head"><span>C-4 · Парабола нүктелері</span></div>
+      <div class="task-body">
+        <div class="task-q">y = x² − 6x + 8 параболасының абсциссалар осімен (x-осімен) қиылысу нүктелерін табыңыздар. Нәтижені бірге түсіндіріңіздер.</div>
+        <div class="task-hint">💡 Парабола x-осімен қиылысқанда y=0. Яғни x²−6x+8=0 теңдеуін шеш.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-navy" onclick="showAns('c4')">Жауапты ашу</button>
+          <button class="btn btn-outline" onclick="addScore(3,'C-4')">+3 балл ✓</button>
+        </div>
+        <div class="answer-box" id="c4">✅ y=0: x²−6x+8=0 → D=36−32=4 → x₁=4, x₂=2<br><strong>Қиылысу нүктелері: (2; 0) және (4; 0)</strong><br>Параболаның төбесі: x₀=(2+4)/2=3 нүктесінде, y(3)=9−18+8=−1</div>
+      </div>
+    </div>
+
+    <div class="task-card task-c">
+      <div class="task-head"><span>C-5 · Шығармашылық есеп</span></div>
+      <div class="task-body">
+        <div class="task-q">D = 0 болатын кез-келген квадрат теңдеу ойлап табыңыздар (a=2 болсын). Теңдеуіңізді серіктесіңізге шешіп беріңіздер.</div>
+        <div class="task-hint">💡 D=b²−4ac=0 болуы керек. a=2 болса: b²=4·2·c → b²=8c. b мен c-ны өздеріңіз таңда!</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-navy" onclick="showAns('c5')">Мысал жауап</button>
+          <button class="btn btn-outline" onclick="addScore(3,'C-5')">+3 балл ✓</button>
+        </div>
+        <div class="answer-box" id="c5">✅ Мысал: a=2, b=4, c=2 → 2x²+4x+2=0<br>D=16−16=0 → x=−4/4=−1<br>Басқа мысал: a=2, b=6, c=4.5 → 2x²+6x+4.5=0; D=36−36=0<br><strong>Өз ойлаған теңдеулеріңіз де дұрыс!</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ ПІКІРТАЛАС ══════════════════════ -->
+<div id="debat" class="page">
+  <div class="sec-header">
+    <h2>💬 Жұптық Пікірталас</h2>
+    <p>Кезекпен сұрақ қойыңыздар. Жауапты дәлелдеңіздер.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon icon-blue">❓</span> А-серіктес B-серіктеске қояды</div>
+    <div class="debate-turn">
+      <div class="debate-speaker sp-a">А сұрайды →</div>
+      <div class="debate-content">«D = 0 болса не болады? Геометриялық тұрғыдан не деген мағына береді?»</div>
+    </div>
+    <div class="debate-turn">
+      <div class="debate-speaker sp-a">А сұрайды →</div>
+      <div class="debate-content">«x² + 5x + 7 = 0 теңдеуінің нақты шешімі бар ма? Қалай анықтадың?»</div>
+    </div>
+    <div class="debate-turn">
+      <div class="debate-speaker sp-a">А сұрайды →</div>
+      <div class="debate-content">«Виет теоремасын мен бермеген теңдеуге пайдалана аласың ба? Мысал кел.»</div>
+    </div>
+    <div class="debate-turn">
+      <div class="debate-speaker sp-a">А сұрайды →</div>
+      <div class="debate-content">«Толық емес квадрат теңдеудің үш түрін бір дем алмай айт. Мысалмен.»</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon icon-gold">❓</span> B-серіктес А-серіктеске қояды</div>
+    <div class="debate-turn">
+      <div class="debate-speaker sp-b">B сұрайды →</div>
+      <div class="debate-content">«Дискриминантты қандай мақсатпен есептейміз? Оны есептемей-ақ шешуге бола ма?»</div>
+    </div>
+    <div class="debate-turn">
+      <div class="debate-speaker sp-b">B сұрайды →</div>
+      <div class="debate-content">«Кері Виет теоремасы дегеніміз не? Маған x₁=4, x₂=−3 болатын теңдеу жаз.»</div>
+    </div>
+    <div class="debate-turn">
+      <div class="debate-speaker sp-b">B сұрайды →</div>
+      <div class="debate-content">«a коэффициенті нолге тең болса не болады? Неге a≠0 шарты керек?»</div>
+    </div>
+    <div class="debate-turn">
+      <div class="debate-speaker sp-b">B сұрайды →</div>
+      <div class="debate-content">«Мәтіндік есепте терiс жауапты неге жарамсыз деп есептейміз? Мысал кел.»</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon icon-teal">🔥</span> Ортақ шығармашылық тапсырма</div>
+    <p style="font-size:.9rem;line-height:1.7;margin-bottom:14px;">
+      Бірге мына сұраққа жауап беріңіздер: <strong>«Квадрат теңдеу күнделікті өмірде қайда кездеседі?»</strong>
+      3 нақты мысал ойлап табыңыздар.
+    </p>
+    <div class="info info-blue">Үлгілер: Физика — шарик ұшу траекториясы; Экономика — пайда максимумы; Архитектура — парабола тәрізді арка</div>
+    <div style="margin-top:14px;">
+      <div class="reflect-label">Жұбыңызбен тапқан мысалдар:</div>
+      <textarea class="reflect-ta" id="debate_ideas" placeholder="1. ...\n2. ...\n3. ..."></textarea>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ ТАПСЫРМАЛАР ТІЗІМІ ══════════════════════ -->
+<div id="taimer" class="page">
+  <div class="sec-header">
+    <h2>⏱ Уақыт & Тапсырмалар</h2>
+    <p>Таймерді орнатып, кезеңдер бойынша жұмыс жасаңыздар</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon icon-navy">⏱</span> Таймер</div>
+    <div style="text-align:center;padding:20px 0;">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:4rem;font-weight:700;color:var(--navy);" id="bigTimer">00:00</div>
+      <div style="color:#888;font-size:.85rem;margin-top:6px;" id="timerPhase">Кезең таңдаңыз</div>
+    </div>
+    <div class="timer-controls">
+      <div class="time-preset" onclick="setTimer(8,'Теория оқу')">8 мин — Теория</div>
+      <div class="time-preset" onclick="setTimer(8,'А-деңгейі')">8 мин — А-деңгей</div>
+      <div class="time-preset" onclick="setTimer(10,'B-деңгейі')">10 мин — B-деңгей</div>
+      <div class="time-preset" onclick="setTimer(10,'C-деңгейі')">10 мин — C-деңгей</div>
+      <div class="time-preset" onclick="setTimer(5,'Пікірталас')">5 мин — Пікірталас</div>
+      <div class="time-preset" onclick="setTimer(4,'Рефлексия')">4 мин — Рефлексия</div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
+      <button class="btn btn-navy" id="timerBtn" onclick="toggleTimer()">▶ Бастау</button>
+      <button class="btn btn-outline" onclick="resetTimer()">↺ Сфырлату</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon icon-green">✅</span> Жұмыс барысы</div>
+    <div id="progressChecks">
+      <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><div class="check-text"><strong>Теория (8 мин)</strong> — Формулаларды бірге оқыдық</div></div>
+      <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><div class="check-text"><strong>А-деңгей (8 мин)</strong> — 5 базалық есепті шештік</div></div>
+      <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><div class="check-text"><strong>B-деңгей (10 мин)</strong> — 5 орта деңгей есепті шештік</div></div>
+      <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><div class="check-text"><strong>C-деңгей (10 мин)</strong> — 5 мәтіндік есепті шештік</div></div>
+      <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><div class="check-text"><strong>Пікірталас (5 мин)</strong> — Сұрақтар қойдық</div></div>
+      <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><div class="check-text"><strong>Рефлексия (4 мин)</strong> — Бағалауды толтырдық</div></div>
+    </div>
+    <div style="margin-top:14px;">
+      <div style="font-size:.82rem;color:#888;margin-bottom:6px;">Жалпы барыс</div>
+      <div class="progress-wrap"><div class="progress-bar" id="mainProgress" style="width:0%"></div></div>
+      <div style="font-size:.8rem;color:var(--green);margin-top:4px;" id="progressText">0 / 6 кезең орындалды</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon icon-gold">💡</span> Мұғалімге сұрақтар тізімі</div>
+    <p style="font-size:.88rem;color:#666;margin-bottom:12px;">Жұмыс барысында туындаған сұрақтарды осында жазыңыздар:</p>
+    <div id="questions-list" style="margin-bottom:12px;min-height:40px;"></div>
+    <div style="display:flex;gap:8px;">
+      <input type="text" id="q-input" placeholder="Сұрақты жазыңыз..." style="flex:1;border:1.5px solid var(--border);border-radius:8px;padding:9px 14px;font-family:'IBM Plex Sans',sans-serif;font-size:.9rem;outline:none;">
+      <button class="btn btn-navy" onclick="addQuestion()">Қосу</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ БАҒАЛАУ ══════════════════════ -->
+<div id="bagalau" class="page">
+  <div class="sec-header">
+    <h2>📊 Бағалау Жүйесі</h2>
+    <p>Ағымдағы ұпайлар және бағалау критерийлері</p>
+  </div>
+
+  <div class="score-grid" id="scoreGrid">
+    <div class="score-mini"><div class="score-mini-val" id="sc-a">0</div><div class="score-mini-lbl">А-деңгейі (5 балл)</div></div>
+    <div class="score-mini"><div class="score-mini-val" id="sc-b">0</div><div class="score-mini-lbl">B-деңгейі (10 балл)</div></div>
+    <div class="score-mini"><div class="score-mini-val" id="sc-c">0</div><div class="score-mini-lbl">C-деңгейі (15 балл)</div></div>
+    <div class="score-mini"><div class="score-mini-val" id="sc-total" style="color:var(--green)">0</div><div class="score-mini-lbl">Жалпы (30 балл)</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon icon-green">📋</span> Бағалау рубрикасы</div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Критерий</th><th>«5» — Жоғары</th><th>«4» — Жеткілікті</th><th>«3» — Базалық</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Есеп шешу</strong></td><td>Барлық есептер дұрыс, Виет тексерілді</td><td>70%+ дұрыс, кейбірінде Виет жоқ</td><td>50%+ дұрыс, тексеру жоқ</td></tr>
+          <tr><td><strong>Пікірталас</strong></td><td>Сұрақтар нақты, жауаптар дәлелді</td><td>Сұрақ қойды, жауап жартылай</td><td>Сұрақ қойылды, жауап берілмеді</td></tr>
+          <tr><td><strong>Серіктеспен жұмыс</strong></td><td>Екеуі тең белсенді, рөлдерді сақтады</td><td>Біреуі белсенді, екіншісі тыңдады</td><td>Жеке жұмыс жасады</td></tr>
+          <tr><td><strong>Уақытты сақтау</strong></td><td>45 минутта бітірді</td><td>+5 мин кешіктірді</td><td>+10 мин кешіктірді</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon icon-gold">📈</span> Ұпай прогресі</div>
+    <div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;font-size:.82rem;color:#888;margin-bottom:6px;">
+        <span>А-деңгейі</span><span id="prog-a-text">0/5</span>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" id="prog-a" style="width:0%;background:linear-gradient(90deg,var(--green),#27ae60)"></div></div>
+    </div>
+    <div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;font-size:.82rem;color:#888;margin-bottom:6px;">
+        <span>B-деңгейі</span><span id="prog-b-text">0/10</span>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" id="prog-b" style="width:0%;background:linear-gradient(90deg,var(--gold),#e8b84b)"></div></div>
+    </div>
+    <div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;font-size:.82rem;color:#888;margin-bottom:6px;">
+        <span>C-деңгейі</span><span id="prog-c-text">0/15</span>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" id="prog-c" style="width:0%;background:linear-gradient(90deg,var(--navy),var(--blue))"></div></div>
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:.88rem;font-weight:600;color:var(--navy);margin-bottom:6px;">
+        <span>Жалпы ұпай</span><span id="prog-total-text">0/30</span>
+      </div>
+      <div class="progress-wrap" style="height:12px;"><div class="progress-bar" id="prog-total" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <div class="card" id="grade-card">
+    <div class="card-title"><span class="icon icon-purple">🏅</span> Баға шкаласы</div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Ұпай</th><th>Баға</th><th>Деңгей</th><th>Сипаттама</th></tr></thead>
+        <tbody>
+          <tr><td><strong>27–30</strong></td><td><strong style="color:var(--green)">«5» Өте жақсы</strong></td><td>🏆 Жеңімпаз</td><td>Барлық деңгей тамаша</td></tr>
+          <tr><td><strong>21–26</strong></td><td><strong style="color:var(--gold)">«4» Жақсы</strong></td><td>⭐ Үздік</td><td>C-деңгей есептері дұрыс</td></tr>
+          <tr><td><strong>15–20</strong></td><td><strong style="color:var(--blue)">«3» Қанағаттанарлық</strong></td><td>📈 Жақсы барыс</td><td>А және B деңгейлері</td></tr>
+          <tr><td><strong>0–14</strong></td><td><strong style="color:var(--red)">Қайта оқу</strong></td><td>📚 Жалғастыр</td><td>Теорияны қайта оқы</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ РЕФЛЕКСИЯ ══════════════════════ -->
+<div id="refl" class="page">
+  <div class="sec-header">
+    <h2>🌟 Рефлексия</h2>
+    <p>Жұмысты аяқтағаннан кейін бірге толтырыңыздар</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon icon-gold">⭐</span> Жұптық жұмысты бағалаңыздар</div>
+    <div class="g2">
+      <div>
+        <p style="font-size:.88rem;font-weight:600;color:var(--navy);margin-bottom:10px;">А-серіктес: бүгін қаншалықты тиімді жұмыс жасадым?</p>
+        <div class="star-row" id="starsA">
+          <span class="star" onclick="rate('A',1)">⭐</span><span class="star" onclick="rate('A',2)">⭐</span>
+          <span class="star" onclick="rate('A',3)">⭐</span><span class="star" onclick="rate('A',4)">⭐</span>
+          <span class="star" onclick="rate('A',5)">⭐</span>
+        </div>
+      </div>
+      <div>
+        <p style="font-size:.88rem;font-weight:600;color:var(--navy);margin-bottom:10px;">B-серіктес: бүгін қаншалықты тиімді жұмыс жасадым?</p>
+        <div class="star-row" id="starsB">
+          <span class="star" onclick="rate('B',1)">⭐</span><span class="star" onclick="rate('B',2)">⭐</span>
+          <span class="star" onclick="rate('B',3)">⭐</span><span class="star" onclick="rate('B',4)">⭐</span>
+          <span class="star" onclick="rate('B',5)">⭐</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon icon-green">✍️</span> Рефлексия сұрақтары</div>
+    <div class="g2" style="gap:18px;">
+      <div>
+        <div class="reflect-label">✅ Бүгін не үйрендік?</div>
+        <textarea class="reflect-ta" id="r1" placeholder="Квадрат теңдеудің..."></textarea>
+      </div>
+      <div>
+        <div class="reflect-label">❓ Не түсінікті болмады?</div>
+        <textarea class="reflect-ta" id="r2" placeholder="Дискриминант формуласында..."></textarea>
+      </div>
+      <div>
+        <div class="reflect-label">🤝 Серіктеспен жұмыс туралы</div>
+        <textarea class="reflect-ta" id="r3" placeholder="Серіктесімнен..."></textarea>
+      </div>
+      <div>
+        <div class="reflect-label">🎯 Келесі жолы не жақсартамын?</div>
+        <textarea class="reflect-ta" id="r4" placeholder="Келесіде..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="trophy-card" id="trophyCard" style="display:none;">
+    <div class="trophy-icon">🏆</div>
+    <div class="trophy-title" id="trophyTitle">Тамаша жұмыс!</div>
+    <div class="trophy-sub" id="trophySub">Жұптық жұмысты сәтті аяқтадыңыздар</div>
+    <div class="star-row" id="finalStars"></div>
+    <div style="margin-top:20px;font-size:1.2rem;color:var(--gold-light);font-weight:700;" id="finalScore"></div>
+  </div>
+
+  <div style="text-align:center;margin-top:20px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+    <button class="btn btn-gold" style="font-size:1rem;padding:13px 32px;" onclick="finishWork()">🏁 Жұмысты аяқтау</button>
+    <button class="btn btn-outline" onclick="window.print()">🖨️ Басып шығару</button>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<!-- TIMER MODAL -->
+<div id="timer-modal">
+  <div class="timer-box">
+    <div style="font-size:.85rem;color:#888;margin-bottom:8px;" id="modalPhase">Кезең</div>
+    <div class="timer-big" id="modalTimer">00:00</div>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:16px;">
+      <button class="btn btn-navy" onclick="toggleTimer();closeTimer()">▶/⏸ Басқару</button>
+      <button class="btn btn-outline" onclick="closeTimer()">Жабу</button>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATION -->
+<div id="notif"></div>
+
+<script>
+// ── STATE ──
+const S = {
+  nameA:'', nameB:'',
+  scores:{ a:0, b:0, c:0 },
+  totalScore:0,
+  timerVal:0, timerMax:0, timerRunning:false, timerInterval:null,
+  timerPhase:'',
+  starsA:0, starsB:0,
+  checksDone:0
+};
+
+// ── SPLASH ──
+function startPlatform(){
+  const nA = document.getElementById('nameA').value.trim() || 'А-Серіктес';
+  const nB = document.getElementById('nameB').value.trim() || 'B-Серіктес';
+  S.nameA = nA; S.nameB = nB;
+  document.getElementById('splash').classList.add('gone');
+  document.getElementById('mainHeader').style.display='flex';
+  document.getElementById('mainNav').style.display='flex';
+  document.getElementById('mainContent').style.display='block';
+  document.getElementById('pairBadge').textContent = nA + ' & ' + nB;
+  notify('Қош келдіңіздер, ' + nA + ' және ' + nB + '! 🎉');
+}
+
+// ── TABS ──
+function goTab(id, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ── ANSWER REVEAL ──
+function showAns(id){
+  const el = document.getElementById(id);
+  el.classList.toggle('show');
+}
+
+// ── SCORE ──
+function addScore(pts, label){
+  const lvl = label[0].toLowerCase();
+  if(lvl==='а') S.scores.a = Math.min(S.scores.a+pts, 5);
+  else if(lvl==='b'||lvl==='в') S.scores.b = Math.min(S.scores.b+pts, 10);
+  else if(lvl==='c'||lvl==='с') S.scores.c = Math.min(S.scores.c+pts, 15);
+  updateScore();
+  notify('✅ ' + label + ': +' + pts + ' балл қосылды!');
+}
+
+function updateScore(){
+  const total = S.scores.a + S.scores.b + S.scores.c;
+  S.totalScore = total;
+  document.getElementById('sc-a').textContent = S.scores.a;
+  document.getElementById('sc-b').textContent = S.scores.b;
+  document.getElementById('sc-c').textContent = S.scores.c;
+  document.getElementById('sc-total').textContent = total;
+  document.getElementById('score-badge').textContent = '⭐ ' + total + ' балл';
+  // progress bars
+  document.getElementById('prog-a').style.width = (S.scores.a/5*100)+'%';
+  document.getElementById('prog-b').style.width = (S.scores.b/10*100)+'%';
+  document.getElementById('prog-c').style.width = (S.scores.c/15*100)+'%';
+  document.getElementById('prog-total').style.width = (total/30*100)+'%';
+  document.getElementById('prog-a-text').textContent = S.scores.a+'/5';
+  document.getElementById('prog-b-text').textContent = S.scores.b+'/10';
+  document.getElementById('prog-c-text').textContent = S.scores.c+'/15';
+  document.getElementById('prog-total-text').textContent = total+'/30';
+}
+
+// ── CHECKLIST ──
+function toggleCheck(item){
+  const box = item.querySelector('.check-box');
+  const txt = item.querySelector('.check-text');
+  const done = box.classList.toggle('done');
+  txt.classList.toggle('done-text', done);
+  box.textContent = done ? '✓' : '';
+  // update progress
+  const all = document.querySelectorAll('#progressChecks .check-item');
+  const doneCount = [...all].filter(i=>i.querySelector('.check-box').classList.contains('done')).length;
+  document.getElementById('mainProgress').style.width = (doneCount/6*100)+'%';
+  document.getElementById('progressText').textContent = doneCount+' / 6 кезең орындалды';
+}
+
+// ── TIMER ──
+function setTimer(mins, phase){
+  resetTimer();
+  S.timerVal = mins*60;
+  S.timerMax = mins*60;
+  S.timerPhase = phase;
+  updateTimerDisplay();
+  document.getElementById('timerPhase').textContent = phase;
+  document.getElementById('modalPhase').textContent = phase;
+  document.querySelectorAll('.time-preset').forEach(p=>p.classList.remove('sel'));
+  event.target.classList.add('sel');
+}
+
+function toggleTimer(){
+  if(S.timerVal<=0) return;
+  if(S.timerRunning){
+    clearInterval(S.timerInterval);
+    S.timerRunning=false;
+    document.getElementById('timerBtn').textContent='▶ Жалғастыру';
+  } else {
+    S.timerRunning=true;
+    document.getElementById('timerBtn').textContent='⏸ Тоқтату';
+    S.timerInterval = setInterval(()=>{
+      if(S.timerVal>0){
+        S.timerVal--;
+        updateTimerDisplay();
+        if(S.timerVal===30) notify('⚠️ 30 секунд қалды!');
+        if(S.timerVal===0){ clearInterval(S.timerInterval); S.timerRunning=false; notify('⏰ Уақыт бітті! Келесі кезеңге өтіңіздер.'); }
+      }
+    },1000);
+  }
+}
+
+function resetTimer(){
+  clearInterval(S.timerInterval);
+  S.timerRunning=false;
+  S.timerVal=S.timerMax;
+  updateTimerDisplay();
+  document.getElementById('timerBtn').textContent='▶ Бастау';
+}
+
+function updateTimerDisplay(){
+  const m=Math.floor(S.timerVal/60), s=S.timerVal%60;
+  const str=(m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+  document.getElementById('timer-display').textContent='⏱ '+str;
+  document.getElementById('bigTimer').textContent=str;
+  document.getElementById('modalTimer').textContent=str;
+  const urgent = S.timerVal>0 && S.timerVal<=30;
+  document.getElementById('modalTimer').classList.toggle('urgent',urgent);
+}
+
+function openTimer(){ document.getElementById('timer-modal').classList.add('open'); }
+function closeTimer(){ document.getElementById('timer-modal').classList.remove('open'); }
+document.getElementById('timer-modal').addEventListener('click',function(e){ if(e.target===this) closeTimer(); });
+
+// ── QUESTIONS ──
+function addQuestion(){
+  const inp = document.getElementById('q-input');
+  const q = inp.value.trim();
+  if(!q) return;
+  const div = document.createElement('div');
+  div.style.cssText='background:var(--cream);border-radius:8px;padding:9px 13px;margin-bottom:8px;font-size:.88rem;display:flex;justify-content:space-between;align-items:center;';
+  div.innerHTML='<span>❓ '+q+'</span><span style="cursor:pointer;color:#aaa" onclick="this.parentElement.remove()">✕</span>';
+  document.getElementById('questions-list').appendChild(div);
+  inp.value='';
+  notify('Сұрақ тізімге қосылды');
+}
+
+// ── STARS ──
+function rate(who, val){
+  const rowId = 'stars'+who;
+  const stars = document.querySelectorAll('#'+rowId+' .star');
+  stars.forEach((s,i)=>s.classList.toggle('lit',i<val));
+  if(who==='A') S.starsA=val;
+  else S.starsB=val;
+}
+
+// ── FINISH ──
+function finishWork(){
+  const total=S.totalScore;
+  let grade, emoji;
+  if(total>=27){grade='«5» Өте жақсы'; emoji='🏆';}
+  else if(total>=21){grade='«4» Жақсы'; emoji='⭐';}
+  else if(total>=15){grade='«3» Қанағаттанарлық'; emoji='📈';}
+  else{grade='Қайта оқу керек'; emoji='📚';}
+  const tc=document.getElementById('trophyCard');
+  tc.style.display='block';
+  document.getElementById('trophyTitle').textContent = emoji+' '+grade;
+  document.getElementById('trophySub').textContent = S.nameA+' & '+S.nameB+' — жалпы '+total+'/30 балл';
+  document.getElementById('finalScore').textContent = 'Жалпы ұпай: '+total+' / 30';
+  const fc=document.getElementById('finalStars');
+  fc.innerHTML='';
+  const starCount=total>=27?5:total>=21?4:total>=15?3:2;
+  for(let i=0;i<5;i++){
+    const s=document.createElement('span');
+    s.className='star'+(i<starCount?' lit':'');
+    s.textContent='⭐';
+    fc.appendChild(s);
+  }
+  tc.scrollIntoView({behavior:'smooth'});
+  notify('🎉 Жұмыс аяқталды! '+grade);
+}
+
+// ── NOTIFY ──
+let notifT;
+function notify(msg){
+  const el=document.getElementById('notif');
+  el.textContent=msg;
+  el.classList.add('show');
+  clearTimeout(notifT);
+  notifT=setTimeout(()=>el.classList.remove('show'),3000);
+}
+
+// enter key on splash
+document.addEventListener('keydown',function(e){
+  if(e.key==='Enter' && !document.getElementById('splash').classList.contains('gone')) startPlatform();
+});
+
+// checklist in nusqau (not in progressChecks)
+document.querySelectorAll('#checklist .check-item').forEach(item=>{
+  item.addEventListener('click',function(){
+    const box=this.querySelector('.check-box');
+    const txt=this.querySelector('.check-text');
+    const done=box.classList.toggle('done');
+    txt.classList.toggle('done-text',done);
+    box.textContent=done?'✓':'';
+  });
+});
+// remove duplicate listener
+document.querySelectorAll('#checklist .check-item').forEach(item=>{
+  item.onclick=null;
+  item.addEventListener('click',function(){
+    const box=this.querySelector('.check-box');
+    const txt=this.querySelector('.check-text');
+    const done=box.classList.toggle('done');
+    txt.classList.toggle('done-text',done);
+    box.textContent=done?'✓':'';
+  });
+});
+</script>
+</body>
+</html>
